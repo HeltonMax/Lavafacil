@@ -1,1 +1,25 @@
-const CACHE='lavafacil-03';const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lavafacil-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>{if(r.ok){let copy=r.clone();caches.open(CACHE).then(c=>c.put('./index.html',copy))}return r}).catch(()=>caches.match('./index.html')))}else e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})
+const CACHE='lavafacil-031';
+const HOME=new URL('index.html',self.registration.scope).href;
+const FILES=['index.html','manifest.json','icon-192.png','icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ await cache.addAll(FILES.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith('lavafacil-')&&key!==CACHE)await caches.delete(key);
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request; const url=new URL(req.url);
+ if(req.method!=='GET'||!url.href.startsWith(self.registration.scope))return;
+ const navigation=req.mode==='navigate';
+ event.respondWith((async()=>{
+ const cache=await caches.open(CACHE);
+ try{
+ const response=await fetch(req,{cache:'no-store'});
+ if(response.ok){const key=navigation?HOME:req;try{await cache.put(key,response.clone())}catch{}}
+ return response;
+ }catch(error){return (await cache.match(navigation?HOME:req))||Response.error();}
+ })());
+});
