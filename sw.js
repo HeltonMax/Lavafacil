@@ -1,4 +1,4 @@
-const CACHE='lavafacil-053';
+const CACHE='lavafacil-054';
 const HOME=new URL('index.html',self.registration.scope).href;
 const FILES=['index.html','cloud.js','features.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
