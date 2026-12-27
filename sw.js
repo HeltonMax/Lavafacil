@@ -1,6 +1,6 @@
-const CACHE='lavafacil-031';
+const CACHE='lavafacil-040';
 const HOME=new URL('index.html',self.registration.scope).href;
-const FILES=['index.html','manifest.json','icon-192.png','icon-512.png'];
+const FILES=['index.html','cloud.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  await cache.addAll(FILES.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})));
