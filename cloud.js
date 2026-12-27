@@ -3,7 +3,7 @@ let session=null, rev=null, baseline=null, busy=false, blocked=false, ready=fals
 const sessionKey='duh-session-v051';let remember=false;function persist(){if(remember&&session)localStorage.setItem(sessionKey,JSON.stringify(session));else localStorage.removeItem(sessionKey)}
 const metaKey='duh-cloud-meta';
 function meta(){try{return JSON.parse(localStorage.getItem(metaKey)||'null')}catch{return null}}
-function status(s){document.getElementById('cloudStatus').textContent=s;let el=document.getElementById('cloudMini');el.textContent=s==='Sincronizado'?'☁ OK':s;el.title=s}
+function status(s){document.getElementById('cloudStatus').textContent=s;let el=document.getElementById('cloudMini');el.textContent=s==='Sincronizado'?'☁ OK':s;el.title=s;let mobile=document.getElementById('cloudMobile');mobile.textContent=s;mobile.hidden=false}
 function validData(x){return x&&['w','c','e','p'].every(k=>Array.isArray(x[k]))}
 async function api(path,method='GET',body,auth=true){let r=await fetch(URL_SB+path,{method,headers:{apikey:PUB,'Content-Type':'application/json',...(auth&&session?{Authorization:'Bearer '+session.access_token}:{}),Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)})});let t=await r.text();if(!r.ok)throw Error('HTTP '+r.status);return t?JSON.parse(t):null}
 function storeMeta(){localStorage.setItem(metaKey,JSON.stringify({uid:session.user.id,rev,baseline}))}
@@ -19,8 +19,8 @@ async function logoutCloud(){if(busy)return alert('Aguarde a sincronização.');
 
 let socket=null, heartbeat=null, reconnect=null, ref=0, formDirty=false;
 document.addEventListener('input',e=>{if(e.target.closest('#app form'))formDirty=true});
-function toggleProfile(){let m=document.getElementById('profileMenu');m.hidden=!m.hidden;document.getElementById('profileButton').setAttribute('aria-expanded',String(!m.hidden))}
-function updateProfile(){let u=session?.user;if(!u)return;let n=u.user_metadata?.display_name||u.user_metadata?.full_name||u.email?.split('@')[0]||'Usuário';document.getElementById('profileName').textContent=n.split(' ')[0];document.getElementById('avatar').textContent=n.charAt(0).toUpperCase();document.getElementById('profileEmail').textContent=u.email||''}
+function toggleProfile(){let m=document.getElementById('profileMenu');m.hidden=!m.hidden;m.style.setProperty('--profile-top',Math.ceil(document.querySelector('header').getBoundingClientRect().bottom+4)+'px');document.getElementById('profileButton').setAttribute('aria-expanded',String(!m.hidden))}
+function updateProfile(){let u=session?.user;if(!u)return;let n=u.user_metadata?.display_name||u.user_metadata?.full_name||u.email?.split('@')[0]||'Usuário';document.getElementById('profileName').textContent=n.split(' ')[0];document.getElementById('avatar').textContent=n.charAt(0).toUpperCase();document.getElementById('profileFullName').textContent=n;document.getElementById('profileEmail').textContent=u.email||''}
 async function changeName(){if(!ready||!session)return;let n=prompt('Nome de exibição',session.user.user_metadata?.display_name||'');if(!n?.trim())return;try{session.user=await api('/auth/v1/user','PUT',{data:{display_name:n.trim().slice(0,80)}});persist();updateProfile()}catch(e){alert('Não foi possível alterar o nome: '+e.message)}}
 async function changePassword(){if(!ready||!session)return;let n=prompt('Nova senha (mínimo 8 caracteres)');if(!n)return;if(n.length<8)return alert('Senha muito curta.');if(!confirm('Confirmar alteração de senha?'))return;try{session.user=await api('/auth/v1/user','PUT',{password:n});persist();alert('Senha alterada.')}catch(e){alert('Não foi possível alterar a senha: '+e.message)}}
 function stopRealtime(){clearInterval(heartbeat);clearTimeout(reconnect);if(socket){let old=socket;socket=null;old.onclose=null;old.close()}}
@@ -29,3 +29,6 @@ function startRealtime(){if(!ready||!session||socket||!navigator.onLine)return;l
 window.addEventListener('online',()=>{syncCloud();startRealtime()});showLogin();status('Entre com a conta autorizada.');
 (async()=>{try{let raw=localStorage.getItem(sessionKey);if(!raw)return;remember=true;session=JSON.parse(raw);status('Restaurando sessão…');await refreshCloud();await connectCloud();persist()}catch(e){session=null;ready=false;showLogin();status('Não foi possível restaurar a sessão. Entre novamente quando estiver conectado.')}})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncCloud()});setInterval(()=>{if(!document.hidden)syncCloud()},15000);
+
+document.addEventListener('click',e=>{const box=document.getElementById('profileBox');if(!box.contains(e.target)){document.getElementById('profileMenu').hidden=true;document.getElementById('profileButton').setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('profileMenu').hidden){document.getElementById('profileMenu').hidden=true;document.getElementById('profileButton').setAttribute('aria-expanded','false');document.getElementById('profileButton').focus()}});
